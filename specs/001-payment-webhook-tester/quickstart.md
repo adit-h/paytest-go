@@ -4,7 +4,7 @@ These commands describe the finished feature; they work once it is implemented.
 
 ## Prerequisites
 
-Go 1.27, Node.js 24 or 26, Docker with Compose.
+Go 1.27, Node.js 24.9 or later, Docker with Compose.
 
 ## Setup
 
