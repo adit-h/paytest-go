@@ -102,7 +102,7 @@
 - [X] T040 Run `quickstart.md` section 3: ten full runs without resetting data, all four PASS, each under 30 seconds (SC-001, SC-003 to SC-005); also confirm that `duplicate` fails with protection off
 - [X] T041 From a fresh clone, follow only `README.md` and time setup plus demo (SC-002, under 10 minutes); fix unclear steps in `README.md`
 - [X] T042 Check the repository, tester output and receiver logs for the secret and signatures (SC-007), and complete the "AI mistakes" section of `README.md`
-- [ ] T043 Run every suite in `plan.md` "Test commands" and confirm the CI run on GitHub is green (needs a push, which the user must ask for)
+- [X] T043 Run every suite in `plan.md` "Test commands" and confirm the CI run on GitHub is green (needs a push, which the user must ask for)
 - [X] T044 Propose filling the two TODOs (test commands, service boundaries) in `.specify/memory/constitution.md` through `/speckit-constitution`, for maintainer approval
 
 ## Dependencies & Execution Order

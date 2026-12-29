@@ -1,13 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: 1.0.0 -> 1.1.0 (both deferred TODOs filled; guidance materially expanded)
-- Modified principles: none
-- Added sections: Service boundaries and Test commands, under Project Context
-- Removed sections: none
-- Other changes: Project Context no longer says the repository has no source, migrations or tests
-- Follow-up TODOs: none
--->
-
 # paytest-go Constitution
 
 ## Core Principles
