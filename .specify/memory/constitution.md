@@ -1,19 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: unfilled template → 1.0.0 (initial adoption)
-- Modified principles: none (first version)
-- Added principles:
-  I. Public API Compatibility
-  II. Existing Service Boundaries
-  III. Reversible Database Migrations
-  IV. Established Test Suites
-- Added sections: Project Context; Development Workflow and Quality Gates; Governance
-- Removed sections: fifth principle slot from the template (four principles supplied)
-- Follow-up TODOs:
-  - TODO(TEST_COMMANDS): the repository has no tests yet; record the unit and integration
-    test commands once they exist.
-  - TODO(SERVICE_BOUNDARIES): the repository has no source code yet; record the boundaries
-    once they exist.
+- Version change: 1.0.0 -> 1.1.0 (both deferred TODOs filled; guidance materially expanded)
+- Modified principles: none
+- Added sections: Service boundaries and Test commands, under Project Context
+- Removed sections: none
+- Other changes: Project Context no longer says the repository has no source, migrations or tests
+- Follow-up TODOs: none
 -->
 
 # paytest-go Constitution
@@ -70,12 +62,22 @@ a change is considered complete.
 
 ## Project Context
 
-paytest-go is a small webhook stress tester written in Go. As of 2026-12-29 the repository holds
-no Go source, database migrations, or test suites. The principles above apply to each of these
-from the moment it is introduced.
+paytest-go is a small webhook stress tester: a Go command-line tester and a TypeScript receiver
+that stores payments in PostgreSQL.
 
-- TODO(TEST_COMMANDS): record the unit and integration test commands once they exist.
-- TODO(SERVICE_BOUNDARIES): record the service boundaries once they exist.
+### Service boundaries
+
+- `tester/` owns event generation, signing, scenarios and reporting.
+- `receiver/` owns signature checking, validation, business rules and the database.
+- The tester talks to the receiver only over HTTP.
+
+### Test commands
+
+| Suite | Command | Needs |
+|-------|---------|-------|
+| Tester | `cd tester && go test ./...` | Go |
+| Receiver | `cd receiver && npm test` | PostgreSQL: `docker compose up -d --wait` |
+| Receiver types | `cd receiver && npm run typecheck` | Node.js |
 
 ## Development Workflow and Quality Gates
 
@@ -94,4 +96,4 @@ This constitution takes precedence over other development practices in this repo
 - **Compliance**: Plans and reviews MUST check compliance. A violation MUST be corrected before
   the change is accepted, or the constitution amended first.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
+**Version**: 1.1.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
