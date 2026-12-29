@@ -20,6 +20,15 @@ Users:
 - **Developer**: runs the tester against their own endpoint and reads the results.
 - **Reviewer**: clones the repository and reproduces the demo from the README.
 
+## Clarifications
+
+### Session 2026-12-29
+
+- Q: Should the receiver's payment records survive when the receiver is restarted? → A: Yes, kept in a database server that the user runs.
+- Q: Which database server should the receiver use? → A: PostgreSQL.
+- Q: If the tester is given the wrong shared secret, should it stop before running any scenario? → A: Yes. It first sends one correctly signed `pending` event; on 401 it says the secret may be wrong and exits with code 2.
+- Q: How should the user give the shared secret to the tester? → A: Through an environment variable only.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Each story maps to one tester scenario, named `duplicate`, `signature`, `out-of-order` and `burst`.
@@ -93,6 +102,10 @@ A developer confirms that many different events arriving together are all proces
 - Processing fails internally: 500, no partial update, and the same event can be delivered again and succeed.
 - The target is unreachable or the configuration is invalid: the tester reports why and exits with code 2.
 - A request times out or gets an unexpected response during a scenario: that scenario is FAIL, the actual result says why, and the remaining scenarios still run.
+- The PostgreSQL server is unavailable when the receiver starts: the receiver reports why and does not start.
+- The PostgreSQL server becomes unavailable while running: 500, no partial update.
+- The shared secret environment variable is missing or empty: the tester names the variable and exits with code 2.
+- The tester has the wrong shared secret: the check before the scenarios gets 401, the tester says the secret may be wrong, runs no scenario and exits with code 2.
 - The selected scenario name does not exist: the tester lists the valid names and exits with code 2.
 
 ## Requirements *(mandatory)*
@@ -143,17 +156,19 @@ Receiver:
 - **FR-002**: The receiver MUST verify the signature against the raw request body before acting on its content.
 - **FR-003**: The receiver MUST provide a demo setting, off by default, that disables duplicate protection, meaning both the `event_id` check (BR2) and the once-only crediting guard (BR1). With it on, a redelivered paid event is credited again.
 - **FR-004**: The receiver MUST warn visibly at startup when duplicate protection is disabled.
+- **FR-016**: The receiver MUST keep payments and processed event records in a PostgreSQL server that the user runs, so they survive a receiver restart.
 
 Tester:
 
 - **FR-005**: Users MUST be able to run all scenarios or one selected scenario.
-- **FR-006**: Users MUST be able to configure the target URL and the shared secret.
+- **FR-006**: Users MUST be able to configure the target URL, and supply the shared secret through an environment variable only. The tester MUST NOT accept the secret as a command-line option.
 - **FR-007**: The secret MUST never be printed, logged or committed to the repository.
 - **FR-008**: Each run MUST use new event and payment IDs, so it can be repeated without resetting data.
 - **FR-009**: For each scenario the tester MUST show name, PASS or FAIL, expected result, actual result and duration, followed by a summary.
 - **FR-010**: A scenario MUST pass only if both the response codes and the resulting payment state match expectations.
-- **FR-011**: The tester MUST exit with 0 when all selected scenarios pass, 1 when any fails, and 2 when it could not run (bad configuration or unreachable target).
+- **FR-011**: The tester MUST exit with 0 when all selected scenarios pass, 1 when any fails, and 2 when it could not run (bad configuration, including a rejected shared secret, or unreachable target).
 - **FR-012**: Requests MUST time out after 5 seconds by default, and the tester MUST NOT retry automatically.
+- **FR-017**: Before running any scenario, the tester MUST send one correctly signed `pending` event with new IDs. If the response is 401, it MUST report that the shared secret may be wrong, run no scenario and exit with code 2.
 
 Quality and delivery:
 
@@ -182,12 +197,13 @@ Quality and delivery:
 
 ## Assumptions
 
+- The receiver also reads the shared secret from an environment variable.
 - A developer's own endpoint follows the interface contract, including the state read; without it the tester cannot verify state.
 - "Different content" for a reused `event_id` means any of the event's fields differs in value. Formatting and field order do not count.
 - Unknown extra fields in an event are ignored.
 - The amount credited is the `amount` of the event that first makes the payment `paid`.
 - Status follows the order of arrival under BR3; `occurred_at` is validated but not used to reorder events.
-- Receiver data does not need to survive a restart.
+- The user can run a PostgreSQL server locally; the README covers its setup, within the 10-minute limit of SC-002.
 - Both components run on the same machine; the state read needs no authentication.
 - With duplicate protection off, the results of scenarios other than duplicate are not guaranteed.
 

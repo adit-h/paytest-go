@@ -31,5 +31,5 @@
 
 ## Notes
 
-- The HTTP paths, status codes and HMAC-SHA256 signature are kept on purpose: the request defines them as the product's external contract. No language, framework or storage choice is specified.
+- The HTTP paths, status codes and HMAC-SHA256 signature are kept on purpose: the request defines them as the product's external contract. PostgreSQL is named on purpose: it was chosen during clarification (2026-12-29) as a constraint on the receiver. No language or framework is specified.
 - The audience is developers, so "non-technical stakeholders" is read as: no knowledge of the implementation is needed.
