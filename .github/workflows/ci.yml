@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tester
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tester/go.mod
+          cache: false # no third-party modules
+      - name: Format
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  receiver:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: docker compose up -d --wait
+      - run: npm ci
+        working-directory: receiver
+      - run: npm run typecheck
+        working-directory: receiver
+      - run: npm test
+        working-directory: receiver
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tester/go.mod
+          cache: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: docker compose up -d --wait
+      - name: Install and migrate
+        working-directory: receiver
+        run: npm ci && npm run migrate
+      - name: Build the tester
+        working-directory: tester
+        run: go build -o paytest ./cmd/paytest
+      - name: Generate a secret for this run
+        run: |
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          echo "WEBHOOK_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Protection on passes, protection off fails
+        run: |
+          start_receiver() {
+            (cd receiver && exec node --import tsx src/server.ts) &
+            receiver_pid=$!
+            curl --silent --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused \
+              http://127.0.0.1:8080/payments/ready
+          }
+          expect_exit() {
+            want=$1
+            shift
+            got=0
+            tester/paytest "$@" || got=$?
+            if [ "$got" -ne "$want" ]; then echo "exit code $got, want $want"; exit 1; fi
+          }
+
+          start_receiver
+          expect_exit 0
+          kill "$receiver_pid"
+          wait "$receiver_pid" || true
+
+          export DISABLE_DUPLICATE_PROTECTION=true
+          start_receiver
+          expect_exit 1 -scenario duplicate
+          kill "$receiver_pid"
