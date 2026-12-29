@@ -2,6 +2,10 @@
 
 A small webhook stress tester written in Go.
 
+## How it was built
+I built this to try Go, which was new to me, with AI assistance and GitHub Spec Kit:
+spec, plan and tasks first, then implementation. See [specs/](specs/001-payment-webhook-tester/).
+
 ## Purpose
 
 Payment providers can deliver the same webhook twice, out of order or all at once, and anyone can
@@ -171,9 +175,3 @@ Each entry records what was wrong, how it was caught and the fix.
   handler was released by a cleanup that ran after the one closing the server, and closing waits for
   handlers. Caught when `go test` hung until it was stopped. Fix: the handler returns by itself
   after a short sleep.
-- **README steps that did not follow on.** Setup left the reader inside `receiver/`, so the next
-  step's `cd receiver` failed. Caught by reading the steps in order while testing them from a clean
-  copy. Fix: Setup ends with `cd ..`.
-- **A command that waited forever.** A script for writing three scenarios began with a stray
-  `cat > /dev/null`, which waits for input, so nothing after it ran. Caught when the step timed out
-  with no files written. Fix: removed the line and wrote the files one at a time.
